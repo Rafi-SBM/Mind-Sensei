@@ -22,6 +22,12 @@ npm start
 
 The service worker is enabled in production. Each production build generates a cache version from the application source and dependency lockfile, so releases refresh the offline pages and assets automatically. Keep the first visit connected until Settings shows **Ready for offline practice**. It prepares every app route and its JavaScript and styles for subsequent offline visits. Installation requires a browser that supports web apps and HTTPS (localhost is supported for development). Install from the browser menu, or use Share → Add to Home Screen on iOS.
 
+## Interface
+
+The visual system uses an ink-black background, warm ivory typography, and amber accents, with distinct colors for the four disciplines. The landing page includes an interactive discipline explorer and original vector sculptures; the app uses compact desktop navigation and an accessible mobile drawer. The training studio can save a preferred session length before you choose a discipline.
+
+Instrument Sans and Cormorant Garamond are bundled locally through `next/font/local`. Their SIL Open Font License notices are included in `src/assets/fonts/`. Fonts and interface assets are included in the production offline cache. Motion respects both the system preference and the app's reduced-motion setting.
+
 ## What is implemented
 
 - **Focus:** select circles and ignore square distractors. Missed targets, duplicate clicks, and distractions affect the score.

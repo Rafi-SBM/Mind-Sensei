@@ -1,187 +1,41 @@
 'use client';
-import React from 'react';
+import { useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ENGINE_INFO } from '@/lib/constants';
-import { IconBrain, IconFocus, IconMemory, IconReaction, IconLogic, IconChevronDown, Icon } from '@/components/icons';
+import { Icon } from '@/components/icons';
+import DisciplineArt, { SenseiMark } from '@/components/visuals/DisciplineArt';
+import type { EngineType } from '@/types/engines';
 
-const ENGINES = ['focus', 'memory', 'reaction', 'logic'] as const;
-const ENGINE_ICONS: Record<string, React.FC<{ size?: number; color?: string }>> = {
-  focus: IconFocus,
-  memory: IconMemory,
-  reaction: IconReaction,
-  logic: IconLogic,
+const ENGINES: EngineType[] = ['focus', 'memory', 'reaction', 'logic'];
+const DETAILS = {
+  focus: { title: 'Find your centre.', label: 'Sustained attention', description: 'A little less distraction. A little more here and now.', number: '01' },
+  memory: { title: 'Hold on to more.', label: 'Working memory', description: 'Make connections. Remember the details that matter.', number: '02' },
+  reaction: { title: 'Meet the moment.', label: 'Speed & restraint', description: 'Find your timing. Learn when to move and when to wait.', number: '03' },
+  logic: { title: 'See it differently.', label: 'Pattern reasoning', description: 'Look a little closer. There’s a pattern waiting to be found.', number: '04' },
 };
-
-const STATS = [
-  { value: '4', label: 'Training Modes', icon: 'brain' },
-  { value: '100%', label: 'Offline & Private', icon: 'shield' },
-  { value: 'Adaptive', label: 'Difficulty System', icon: 'trendUp' },
-  { value: '∞', label: 'Free Forever', icon: 'zap' },
-];
-
 const FAQ = [
-  { q: 'What can I practice with Mind Sensei?', a: 'Mind Sensei offers exercises targeting four core cognitive domains - sustained attention, working memory, reaction speed, and pattern reasoning. The adaptive difficulty engine adjusts the next session to your performance.' },
-  { q: 'Is my data private?', a: 'Absolutely. Everything runs locally on your device using IndexedDB and LocalStorage. There are no servers, no accounts, and your training data stays on your device.' },
-  { q: 'How does adaptive difficulty work?', a: 'After each training session, the system evaluates your performance with fatigue-awareness and adjusts the difficulty for your next session. If you are performing well, challenges increase. If you are struggling or fatigued, it eases up to keep training productive.' },
-  { q: 'Can I export my training data?', a: 'Yes. You can export all your data as a JSON file from the Settings page and import it on another device or keep it as a backup.' },
-  { q: 'What engines are available?', a: 'Focus (sustained attention), Memory (sequence recall), Reaction (go/no-go response speed), and Logic (pattern completion reasoning). Each has unique mechanics and scoring.' },
+  { q: 'What exactly will I be practicing?', a: 'Four kinds of challenges: finding targets while ignoring distractions, recalling number sequences, responding to go/no-go signals, and completing number patterns. Each has its own rules, score, and adaptive difficulty.' },
+  { q: 'How much time do I need?', a: 'Choose a quick session of 8 rounds or a standard session of 16 rounds. Most sessions take 1–5 minutes. You can pause whenever you need, and switching tabs pauses your session automatically.' },
+  { q: 'What happens to my data?', a: 'Your training history and preferences stay in this browser, on this device. No account or cloud sync is needed. You can export a JSON backup from Settings and restore it on another device.' },
+  { q: 'Can I practice without a connection?', a: 'Yes. Open the app while connected first, then wait until Settings shows “Ready for offline practice.” After that, all four training modes and your saved progress are available offline.' },
+  { q: 'How does the challenge grow with me?', a: 'After a completed session, the difficulty for that skill adjusts to your score. Good scores increase the challenge. When performance dips, the next adjustment becomes gentler.' },
 ];
 
 export default function LandingContent() {
-  return (
-    <div className="landing">
-      {/* ---- Hero ---- */}
-      <header className="hero">
-        <div className="hero-bg-orb hero-orb-1" />
-        <div className="hero-bg-orb hero-orb-2" />
-        <div className="hero-bg-orb hero-orb-3" />
-
-        <nav className="hero-nav container">
-          <div className="hero-logo">
-            <IconBrain size={28} color="var(--clr-accent)" />
-            <span>Mind Sensei</span>
-          </div>
-          <Link href="/dashboard" className="btn btn-primary btn-sm">Open App</Link>
-        </nav>
-
-        <div className="hero-content container">
-          <h1 className="hero-title">
-            Train Your Mind.<br />
-            <span className="hero-accent">Sharpen Every Edge.</span>
-          </h1>
-          <p className="hero-subtitle">
-            A daily practice for focus, memory, reaction speed, and logic. Small challenges. Adaptive difficulty. Progress that belongs to you.
-          </p>
-          <div className="hero-actions">
-            <Link href="/train" className="btn btn-primary btn-lg hero-cta">Start Training</Link>
-            <a href="#engines" className="btn btn-ghost btn-lg">Learn More</a>
-          </div>
-        </div>
-      </header>
-
-      {/* ---- Stats Strip ---- */}
-      <section className="stats-strip">
-        <div className="container stats-grid">
-          {STATS.map(stat => (
-            <div key={stat.label} className="stat-item">
-              <div className="stat-icon"><Icon name={stat.icon} size={22} color="var(--clr-accent)" /></div>
-              <div className="stat-value">{stat.value}</div>
-              <div className="stat-label">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ---- Engines ---- */}
-      <section id="engines" className="section">
-        <div className="container">
-          <h2 className="section-title">Four Ways to Challenge Your Mind</h2>
-          <p className="section-subtitle">Build a daily rhythm with four different challenges, each with its own pace, rules, and score.</p>
-          <div className="engines-grid">
-            {ENGINES.map(key => {
-              const info = ENGINE_INFO[key];
-              const EngineIcon = ENGINE_ICONS[key];
-              return (
-                <div key={key} className="engine-card">
-                  <div className="engine-icon-wrap" style={{ background: `color-mix(in srgb, ${info.color} 10%, transparent)` }}>
-                    <EngineIcon size={28} color={info.color} />
-                  </div>
-                  <h3 className="engine-name" style={{ color: info.color }}>{info.label}</h3>
-                  <p className="engine-desc">{info.description}</p>
-                  <Link href={`/train/${key}`} className="engine-link" style={{ color: info.color }}>
-                    Train Now →
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ---- How It Works ---- */}
-      <section className="section section-alt">
-        <div className="container">
-          <h2 className="section-title">How It Works</h2>
-          <div className="steps-grid">
-            {[
-              { step: '01', title: 'Choose an Engine', desc: 'Select from Focus, Memory, Reaction, or Logic training.' },
-              { step: '02', title: 'Complete a Session', desc: 'Start a quick or standard session at your current difficulty.' },
-              { step: '03', title: 'Review Your Growth', desc: 'Track CGI score, streaks, XP, and detailed performance analytics.' },
-              { step: '04', title: 'Level Up', desc: 'Earn achievements, climb ranks, and watch your cognitive edge sharpen.' },
-            ].map(item => (
-              <div key={item.step} className="step-card">
-                <div className="step-number">{item.step}</div>
-                <h3 className="step-title">{item.title}</h3>
-                <p className="step-desc">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ---- Science ---- */}
-      <section className="section">
-        <div className="container science-section">
-          <div className="science-content">
-            <h2 className="section-title" style={{ textAlign: 'left' }}>A Practice You Can Measure</h2>
-            <p className="science-text">
-              Practice sustained attention, sequence recall, go/no-go response control, and number patterns. Each game measures your accuracy and timing so you can track how your performance changes with practice.
-            </p>
-            <p className="science-text">
-              After each session, your next challenge adjusts to your score. When repeated scores decline, adjustments become gentler. These game scores reflect your performance here; they are not a clinical assessment or a measure of intelligence.
-            </p>
-          </div>
-          <div className="science-features">
-            {[
-              { icon: 'trendUp', text: 'Adaptive difficulty scaling' },
-              { icon: 'shield', text: 'Performance-aware adjustments' },
-              { icon: 'barChart', text: 'CGI composite scoring' },
-              { icon: 'award', text: 'Weekly performance trends' },
-            ].map(f => (
-              <div key={f.text} className="science-feat">
-                <Icon name={f.icon} size={18} color="var(--clr-accent)" />
-                <span>{f.text}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ---- FAQ ---- */}
-      <section className="section section-alt">
-        <div className="container">
-          <h2 className="section-title">Frequently Asked Questions</h2>
-          <div className="faq-list">
-            {FAQ.map((item, i) => (
-              <details key={i} className="faq-item">
-                <summary className="faq-question">
-                  {item.q}
-                  <IconChevronDown size={16} className="faq-chevron" />
-                </summary>
-                <p className="faq-answer">{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ---- CTA ---- */}
-      <section className="cta-section">
-        <div className="container" style={{ textAlign: 'center' }}>
-          <IconBrain size={40} color="var(--clr-accent)" />
-          <h2 className="cta-title">Ready to Train Your Mind?</h2>
-          <p className="cta-desc">No sign-up. No tracking. Just pure cognitive training.</p>
-          <Link href="/dashboard" className="btn btn-primary btn-lg">Launch Mind Sensei</Link>
-        </div>
-      </section>
-
-      {/* ---- Footer ---- */}
-      <footer className="footer">
-        <div className="container footer-inner">
-          <span>MindSensei - a part of Shortcut Sensei</span>
-          <span>v1.0</span>
-        </div>
-      </footer>
-    </div>
-  );
+  const [active, setActive] = useState<EngineType>('focus');
+  const selected = DETAILS[active];
+  return <div className="dojo-landing">
+    <nav className="landing-nav" aria-label="Main navigation"><Link href="/" className="brand-lockup"><SenseiMark /><span>mind sensei<span className="brand-dot">.</span></span></Link><div className="landing-nav-links"><a href="#disciplines">The practice</a><a href="#approach">Our approach</a><a href="#questions">Good to know</a></div><Link href="/dashboard" className="btn btn-secondary">Enter the dojo <span aria-hidden="true">↗</span></Link></nav>
+    <header className="dojo-hero">
+      <div className="hero-editorial"><p className="eyebrow"><span className="status-dot" /> A DAILY PRACTICE FOR YOUR MIND</p><h1>A sharper mind.<br /><em>A little every day.</em></h1><p className="hero-introduction">A moment to focus. A pattern to discover.<br />Small challenges that make space for a sharper you.</p><div className="hero-cta-row"><Link href="/train" className="btn btn-primary btn-lg">Find your practice <span aria-hidden="true">↗</span></Link><a href="#disciplines" className="hero-text-link">Explore the four disciplines <span aria-hidden="true">↓</span></a></div><div className="hero-assurance"><span><Icon name="shield" size={14} /> Yours. On your device.</span><span>No accounts. No noise.</span></div></div>
+      <div className="hero-sculpture" style={{ '--engine-color': ENGINE_INFO[active].color } as CSSProperties} onPointerMove={event => { const box = event.currentTarget.getBoundingClientRect(); event.currentTarget.style.setProperty('--art-x', `${(event.clientX - box.left - box.width / 2) / 35}px`); event.currentTarget.style.setProperty('--art-y', `${(event.clientY - box.top - box.height / 2) / 35}px`); }} onPointerLeave={event => { event.currentTarget.style.setProperty('--art-x','0px'); event.currentTarget.style.setProperty('--art-y','0px'); }}><div className="sculpture-coordinate coordinate-top">MIND / BODY / BALANCE</div><DisciplineArt engine={active} /><div className="sculpture-caption"><span className="sculpture-index">{selected.number} / 04</span><span>{selected.label}</span><span className="live-indicator"><i /> Be here now</span></div></div>
+      <div className="hero-bottom-note"><span>01 — THE MENTAL DOJO</span><span>A few minutes. A little more clarity.</span><span aria-hidden="true">SCROLL TO EXPLORE ↓</span></div>
+    </header>
+    <section className="principles-strip" aria-label="The essentials"><div><strong>04</strong><span>Ways to challenge your mind</span></div><div><strong>1–5 <small>min</small></strong><span>A practice that fits your day</span></div><div><strong>100<small>%</small></strong><span>Your data stays with you</span></div><div><span className="principle-enso"><SenseiMark size={34} /></span><span>No finish line. Just practice.</span></div></section>
+    <section id="disciplines" className="discipline-section"><header className="section-editorial"><p className="eyebrow">FOUR DISCIPLINES. ONE EXTRAORDINARY MIND.</p><h2>What will you<br /><em>make space for?</em></h2><p>Some days call for focus. Others, a different perspective.<br />Choose what your mind needs today.</p></header><div className="discipline-switcher" aria-label="Explore training disciplines">{ENGINES.map(engine => <button key={engine} aria-pressed={active === engine} onClick={() => setActive(engine)} className={active === engine ? 'is-active' : ''}><span>{DETAILS[engine].number}</span>{ENGINE_INFO[engine].label}<Icon name={engine} size={16} /></button>)}</div><div className="discipline-spotlight" style={{ '--engine-color': ENGINE_INFO[active].color } as CSSProperties}><div className="spotlight-art"><DisciplineArt engine={active} /><span className="spotlight-word" aria-hidden="true">{active}</span></div><div className="spotlight-copy" aria-live="polite"><span className="discipline-index">DISCIPLINE {selected.number} / {selected.label.toUpperCase()}</span><h3>{selected.title}</h3><p>{selected.description}</p><p className="spotlight-task">{ENGINE_INFO[active].description}. A short, adaptive session at a pace that meets you where you are.</p><Link href={`/train/${active}`} className="btn btn-primary">Train {ENGINE_INFO[active].label} <span aria-hidden="true">↗</span></Link><span className="spotlight-duration"><Icon name="clock" size={13} /> 8 or 16 rounds · 1–5 minutes</span></div></div></section>
+    <section id="approach" className="approach-section"><div className="approach-intro"><p className="eyebrow">PROGRESS, WITHOUT THE PRESSURE</p><h2>Not another thing<br />to get done.<br /><em>A moment for you.</em></h2><p>Start small. Notice the patterns. Return tomorrow.<br />A meaningful practice is one you make your own.</p><Link href="/train" className="hero-text-link">Take your first step <span aria-hidden="true">↗</span></Link></div><div className="approach-steps">{[{ number:'01',title:'Begin where you are.',text:'Choose a discipline and settle into a quick session. No setup, no sign-up. Just a little curiosity.' },{ number:'02',title:'Find your rhythm.',text:'Your next challenge adjusts to your performance. Pause, take a breath, and return whenever you’re ready.' },{ number:'03',title:'Notice your progress.',text:'See your personal bests, daily rhythm, and skill scores. Small wins, clearly measured. All saved on your device.' }].map(step => <article key={step.number}><span>{step.number}</span><div><h3>{step.title}</h3><p>{step.text}</p></div><Icon name="arrowLeft" size={17} /></article>)}</div></section>
+    <section id="questions" className="questions-section"><div><p className="eyebrow">A LITTLE CLARITY BEFORE YOU BEGIN</p><h2>Good<br /><em>questions.</em></h2><p>A few things you might be wondering.</p></div><div className="dojo-faq">{FAQ.map(item => <details key={item.q}><summary>{item.q}<span aria-hidden="true">+</span></summary><p>{item.a}</p></details>)}</div></section>
+    <section className="closing-invitation"><div className="closing-enso"><SenseiMark size={62} /></div><p className="eyebrow">YOUR NEXT GOOD HABIT STARTS WITH A MOMENT</p><h2>Come back<br /><em>to your mind.</em></h2><Link href="/train" className="btn btn-primary btn-lg">Step into the dojo <span aria-hidden="true">↗</span></Link><p>Free to begin. Private by nature. Yours to keep.</p></section>
+    <footer className="dojo-footer"><Link href="/" className="brand-lockup"><SenseiMark size={28} /><span>mind sensei<span className="brand-dot">.</span></span></Link><span>A quieter kind of personal progress.</span><div><Link href="/settings">Your data & privacy ↗</Link><span>A part of Shortcut Sensei</span></div></footer>
+  </div>;
 }

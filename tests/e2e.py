@@ -107,10 +107,28 @@ with sync_playwright() as playwright:
     page.clock.install(time="2026-12-11T05:30:00Z")
     goto(page,'/dashboard')
     expect(page.get_by_role('heading',name='Your sharper self starts here.')).to_be_visible()
+    goto(page,'/')
+    page.locator('.discipline-switcher').get_by_role('button',name='Memory').click()
+    expect(page.locator('.discipline-switcher').get_by_role('button',name='Memory')).to_have_attribute('aria-pressed','true')
+    expect(page.locator('.spotlight-copy').get_by_role('heading',name='Hold on to more.')).to_be_visible()
+    page.locator('.spotlight-copy').get_by_role('link',name='Train Memory').click()
+    expect(page.get_by_role('heading',name='Make it stick.')).to_be_visible()
+    goto(page,'/train')
+    length=page.get_by_role('group',name='Default session length')
+    length.get_by_role('button',name='Standard · 16 rounds').click()
+    expect(length.get_by_role('button',name='Standard · 16 rounds')).to_have_attribute('aria-pressed','true')
+    page.locator('.studio-card').filter(has=page.get_by_role('heading',name='Focus',exact=True)).click()
+    expect(page.get_by_role('button',name='Standard · 16 rounds')).to_have_attribute('aria-pressed','true')
+    goto(page,'/train')
+    page.get_by_role('group',name='Default session length').get_by_role('button',name='Quick · 8 rounds').click()
+    expect(page.get_by_role('group',name='Default session length').get_by_role('button',name='Quick · 8 rounds')).to_have_attribute('aria-pressed','true')
+    print('PASS landing discipline explorer and saved studio session controls',flush=True)
+
     cold = browser.new_context(viewport={'width':390,'height':844})
     cold_errors=[]
     cold_page=cold.new_page()
     cold_page.on('pageerror',lambda error: cold_errors.append(str(error)))
+    cold_page.on('requestfailed',lambda request: cold_errors.append(request.url) if '.woff' in request.url else None)
     goto(cold_page,'/')
     cold_page.evaluate('() => navigator.serviceWorker.ready.then(() => true)')
     cold_page.wait_for_function('!!navigator.serviceWorker.controller')
@@ -123,6 +141,8 @@ with sync_playwright() as playwright:
         expect(cold_page.locator('h1')).to_be_visible()
         if route.startswith('/train/'):
             expect(cold_page.get_by_role('button',name='Begin Session')).to_be_enabled()
+    cold_page.evaluate('() => document.fonts.ready.then(() => true)')
+    assert cold_page.evaluate('Array.from(document.fonts).every(font => font.status !== \"error\")')
     assert not cold_errors, cold_errors
     cold.close()
     print('PASS cold offline launch without warming training routes, install manifest and icons',flush=True)
@@ -209,7 +229,7 @@ with sync_playwright() as playwright:
     page.locator('input[type=file]').set_input_files({'name':'stale-streak.json','mimeType':'application/json','buffer':json.dumps(stale).encode()})
     page.get_by_role('button',name='Restore backup',exact=True).click()
     expect(page.locator('.settings-status')).to_contain_text('Imported 4 sessions.')
-    page.locator('.sidebar-nav').get_by_role('link',name='Overview',exact=True).click()
+    page.locator('.desktop-nav').get_by_role('link',name='Overview',exact=True).click()
     expect(page.locator('.overview-stat').filter(has_text='Day streak').locator('strong')).to_have_text('0')
 
     # A multi-day backup exercises trend points, daily aggregates and pagination.
@@ -249,7 +269,7 @@ with sync_playwright() as playwright:
     count=len(db(page)['sessions'])
     goto(page,'/train/focus')
     page.get_by_role('button',name='Begin Session').click()
-    page.locator('.sidebar-nav').get_by_role('link',name='Overview',exact=True).click()
+    page.locator('.desktop-nav').get_by_role('link',name='Overview',exact=True).click()
     page.clock.run_for(310000)
     assert len(db(page)['sessions']) == count
     goto(page,'/train/memory')
@@ -277,6 +297,9 @@ with sync_playwright() as playwright:
         for route in ['/','/dashboard','/train','/settings','/train/focus','/train/memory','/train/reaction','/train/logic']:
             goto(page,route)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Overflow {width}: {route}'
+            if route == '/':
+                bounds=page.locator('.hero-editorial').bounding_box()
+                assert bounds and bounds['x'] >= 0 and bounds['x']+bounds['width'] <= width, f'Clipped hero at {width}px'
     page.set_viewport_size({'width':390,'height':844})
     goto(page,'/dashboard')
     page.screenshot(path=str(OUTPUT/'mobile-dashboard.png'),full_page=True)

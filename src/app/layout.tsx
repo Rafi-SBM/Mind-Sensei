@@ -1,15 +1,19 @@
 import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
 import '@/styles/globals.css';
 import '@/styles/components.css';
 import '@/styles/animations.css';
 import '@/styles/appshell.css';
-import '@/styles/landing.css';
 import '@/styles/training.css';
 import '@/styles/dashboard.css';
 import '@/styles/settings.css';
 import '@/styles/completion.css';
+import '@/styles/design.css';
 import AppShell from '@/components/layout/AppShell';
 import AppProvider from '@/components/layout/AppProvider';
+
+const instrument = localFont({ src: '../assets/fonts/instrument-sans-latin.woff2', variable: '--font-body', display: 'swap', weight: '400 700', fallback: ['Arial'] });
+const cormorant = localFont({ src: '../assets/fonts/cormorant-garamond-latin.woff2', variable: '--font-editorial', display: 'swap', weight: '300 700', fallback: ['Georgia'], adjustFontFallback: 'Times New Roman' });
 
 export const metadata: Metadata = {
   title: {
@@ -47,14 +51,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0a0e1a',
+  themeColor: '#0b0e0c',
   width: 'device-width',
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${instrument.variable} ${cormorant.variable}`}>
       <body>
         <AppProvider><AppShell>{children}</AppShell></AppProvider>
       </body>
