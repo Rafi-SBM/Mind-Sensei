@@ -97,8 +97,19 @@ test('backup validation rejects malformed and duplicate records before any write
     assert.equal(validateBackup(backup()).sessions.length, 1);
     assert.throws(() => validateBackup({ ...backup(), version: 99 }));
     assert.throws(() => validateBackup({ ...backup(), sessions: [{ ...sample(), engineType: 'unknown' }] }));
-    assert.throws(() => validateBackup({ ...backup(), sessions: [sample(), sample()] }));
+    const duplicate = sample();
+    assert.throws(() => validateBackup({ ...backup(), sessions: [duplicate, duplicate] }));
     assert.throws(() => validateBackup({ ...backup(), sessions: [{ ...sample(), score: NaN }] }));
     assert.throws(() => validateBackup({ ...backup(), preferences: {} }));
     assert.throws(() => validateBackup({ ...backup(), achievements: [{ id: 'unknown', unlockedAt: Date.now() }] }));
+});
+
+test('backups reject unusable timestamps and invalid calendar dates', () => {
+    assert.throws(() => validateBackup({ ...backup(), exportedAt: 9e15 }));
+    assert.throws(() => validateBackup({ ...backup(), sessions: [{ ...sample(), timestamp: 9e15 }] }));
+    for (const lastActiveDate of ['2026-13-01', '2026-02-31', '2026-00-00']) {
+        assert.throws(() => validateBackup({ ...backup(), streak: { currentStreak: 1, longestStreak: 1, lastActiveDate } }));
+    }
+    assert.throws(() => validateBackup({ ...backup(), streak: { currentStreak: 1.5, longestStreak: 2, lastActiveDate: '2026-12-11' } }));
+    assert.throws(() => validateBackup({ ...backup(), achievements: [{ id: 'first-session', unlockedAt: 9e15 }] }));
 });

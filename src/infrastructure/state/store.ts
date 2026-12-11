@@ -128,7 +128,7 @@ export function clearTrainingData() {
 }
 export function replaceData(data: ExportData) {
     return mutate(async () => {
-        await persist({ sessions: data.sessions, achievements: data.achievements, xp: data.xp, streak: data.streak, difficulty: data.difficulty, preferences: { ...DEFAULT_PREFERENCES, ...data.preferences }, loaded: true, error: null });
+        await persist({ sessions: data.sessions, achievements: data.achievements, xp: data.xp, streak: isStreakActive(data.streak) ? data.streak : { ...data.streak, currentStreak: 0 }, difficulty: data.difficulty, preferences: { ...DEFAULT_PREFERENCES, ...data.preferences }, loaded: true, error: null });
     });
 }
 export async function exportSnapshot(): Promise<ExportData> {
