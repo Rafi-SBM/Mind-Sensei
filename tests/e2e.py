@@ -104,7 +104,7 @@ with sync_playwright() as playwright:
     external=[]
     page.on('pageerror',lambda error: errors.append(str(error)))
     page.on('request',lambda request: external.append(request.url) if not request.url.startswith(BASE) and request.url.startswith('http') else None)
-    page.clock.install()
+    page.clock.install(time="2026-12-11T05:30:00Z")
     goto(page,'/dashboard')
     expect(page.get_by_role('heading',name='Your sharper self starts here.')).to_be_visible()
     cold = browser.new_context(viewport={'width':390,'height':844})
@@ -126,7 +126,7 @@ with sync_playwright() as playwright:
     assert not cold_errors, cold_errors
     cold.close()
     print('PASS cold offline launch without warming training routes, install manifest and icons',flush=True)
-    page.clock.pause_at(page.evaluate('new Date(Date.now() + 100).toISOString()'))
+    page.clock.pause_at("2026-12-11T06:30:00Z")
     for engine in ['focus','memory','reaction','logic']:
         complete(page,engine,pause_test=engine=='focus',early_test=engine=='reaction',retry_test=engine=='logic')
     saved=db(page)
