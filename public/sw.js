@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mindsensei-v2';
+const CACHE_NAME = 'mindsensei-0f9320361f5090f3';
 const ROUTES = ['/', '/dashboard', '/train', '/train/focus', '/train/memory', '/train/reaction', '/train/logic', '/settings'];
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
