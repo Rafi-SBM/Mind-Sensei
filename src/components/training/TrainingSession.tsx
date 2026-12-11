@@ -200,6 +200,7 @@ export default function TrainingSession({ engine }: { engine: EngineType }) {
             if (engine === 'focus') {
                 const s = game as FocusState;
                 if (s.currentStreakStart) s.currentStreakStart += delta;
+                s.responses.forEach(response => { response.timestamp += delta; });
                 const stimulus = s.stimuli[s.stimuli.length - 1];
                 if (stimulus) stimulus.appearedAt += delta;
             } else if (engine === 'memory') { const s = game as MemoryState; s.sequenceShowTime += delta; if (s.recallStartedAt) s.recallStartedAt += delta; }
