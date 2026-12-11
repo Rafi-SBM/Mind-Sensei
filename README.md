@@ -20,7 +20,7 @@ npm run build
 npm start
 ```
 
-The service worker is enabled in production. Keep the first visit connected until Settings shows **Ready for offline practice**. It prepares every app route and its JavaScript and styles for subsequent offline visits. Installation requires a browser that supports web apps and HTTPS (localhost is supported for development). Install from the browser menu, or use Share → Add to Home Screen on iOS.
+The service worker is enabled in production. Each production build generates a cache version from the application source and dependency lockfile, so releases refresh the offline pages and assets automatically. Keep the first visit connected until Settings shows **Ready for offline practice**. It prepares every app route and its JavaScript and styles for subsequent offline visits. Installation requires a browser that supports web apps and HTTPS (localhost is supported for development). Install from the browser menu, or use Share → Add to Home Screen on iOS.
 
 ## What is implemented
 
@@ -55,7 +55,7 @@ npm test
 npm run build
 ```
 
-The domain tests cover inactivity scoring, duplicate input, exact memory recall, reaction false starts, seeded logic generation, date-aware daily aggregation, non-mutating analytics, difficulty bounds, XP progression, achievement deduplication, and backup rejection.
+The domain tests cover inactivity scoring, duplicate input, exact memory recall, reaction false starts, seeded logic generation, date-aware daily aggregation, non-mutating analytics, difficulty bounds, XP progression, achievement deduplication, and backup rejection, including invalid calendar dates and timestamps.
 
 For the browser checks, start the production server in one terminal with `npm start`. In another:
 
@@ -67,7 +67,7 @@ playwright install chromium
 python tests/e2e.py
 ```
 
-The browser suite uses an isolated browser profile. It completes all four games, checks saving and reloads, exports and restores a backup, rejects invalid imports, verifies preferences and tab synchronization, checks all routes at mobile and desktop widths, and completes a session without a network connection. Screenshots and the test backup are written to the ignored `test-results/` folder. Set `MINDSENSEI_URL` to test a different server.
+The browser suite uses isolated browser profiles and a controlled clock. It completes all four games, checks saving and reloads, exports and restores a backup, rejects invalid imports, verifies preferences and tab synchronization, checks all routes at mobile and desktop widths, and completes a session without a network connection. It also verifies a first-visit offline cache, save failure and retry, expired streak imports, difficulty reset, multi-day trends, history pagination, session time limits, and timer cleanup when leaving or discarding a session. Screenshots and the test backup are written to the ignored `test-results/` folder. Set `MINDSENSEI_URL` to test a different server, including the deployed production URL. The GitHub Actions workflow repeats the lint, domain, production build, and browser checks on pushes and pull requests and keeps screenshots as build artifacts.
 
 ## Structure
 
@@ -81,7 +81,9 @@ src/infrastructure/state/  Transactional app state and tab synchronization
 src/infrastructure/db/     IndexedDB schema and typed operations
 src/infrastructure/export/ Backup validation and import/export
 src/styles/                Design tokens, pages, responsive styling
-public/sw.js               Production offline cache
+public/sw.js               Generated production offline cache
+src/infrastructure/offline/ Service worker source template
+scripts/                   Deterministic offline build preparation
 public/manifest.json       Installable app metadata
 tests/                     Domain regression tests and browser suite
 ```

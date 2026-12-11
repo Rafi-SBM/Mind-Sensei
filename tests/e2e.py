@@ -107,6 +107,25 @@ with sync_playwright() as playwright:
     page.clock.install()
     goto(page,'/dashboard')
     expect(page.get_by_role('heading',name='Your sharper self starts here.')).to_be_visible()
+    cold = browser.new_context(viewport={'width':390,'height':844})
+    cold_errors=[]
+    cold_page=cold.new_page()
+    cold_page.on('pageerror',lambda error: cold_errors.append(str(error)))
+    goto(cold_page,'/')
+    cold_page.evaluate('() => navigator.serviceWorker.ready.then(() => true)')
+    cold_page.wait_for_function('!!navigator.serviceWorker.controller')
+    manifest=cold.request.get(BASE+'/manifest.json').json()
+    assert manifest['display'] == 'standalone'
+    assert cold.request.get(BASE+manifest['icons'][0]['src']).ok
+    cold.set_offline(True)
+    for route in ['/dashboard','/train','/train/focus','/train/memory','/train/reaction','/train/logic','/settings']:
+        goto(cold_page,route)
+        expect(cold_page.locator('h1')).to_be_visible()
+        if route.startswith('/train/'):
+            expect(cold_page.get_by_role('button',name='Begin Session')).to_be_enabled()
+    assert not cold_errors, cold_errors
+    cold.close()
+    print('PASS cold offline launch without warming training routes, install manifest and icons',flush=True)
     page.clock.pause_at(page.evaluate('new Date(Date.now() + 100).toISOString()'))
     for engine in ['focus','memory','reaction','logic']:
         complete(page,engine,pause_test=engine=='focus',early_test=engine=='reaction',retry_test=engine=='logic')
@@ -135,7 +154,7 @@ with sync_playwright() as playwright:
     page.get_by_role('switch',name='Sound effects').click()
     expect(page.get_by_role('switch',name='Sound effects')).to_have_attribute('aria-checked','false')
     page.locator('#session-length').select_option('16')
-    expect(page.get_by_role('status')).to_contain_text('Session preference saved.')
+    expect(page.locator('.settings-status')).to_contain_text('Session preference saved.')
     page.reload(); page.wait_for_load_state('networkidle')
     expect(page.get_by_role('switch',name='Reduced motion')).to_have_attribute('aria-checked','true')
     expect(page.locator('#session-length')).to_have_value('16')
@@ -149,7 +168,7 @@ with sync_playwright() as playwright:
     backup=json.loads(backup_path.read_text())
     assert len(backup['sessions']) == 4 and len(backup['dailyAggregates']) == 4
     page.locator('input[type=file]').set_input_files({'name':'invalid.json','mimeType':'application/json','buffer':json.dumps({'version':1,'sessions':[]}).encode()})
-    expect(page.get_by_role('alert')).to_be_visible()
+    expect(page.locator('.settings-status[role=alert]')).to_be_visible()
     assert len(db(page)['sessions']) == 4
     page.locator('input[type=file]').set_input_files(str(backup_path))
     expect(page.get_by_role('dialog')).to_be_visible()
@@ -157,12 +176,12 @@ with sync_playwright() as playwright:
     assert len(db(page)['sessions']) == 4
     page.get_by_role('button',name='Clear training data',exact=True).click()
     page.get_by_role('dialog').get_by_role('button',name='Clear training data').click()
-    expect(page.get_by_role('status')).to_contain_text('Training data cleared.')
+    expect(page.locator('.settings-status')).to_contain_text('Training data cleared.')
     assert len(db(page)['sessions']) == 0
     expect(page.get_by_role('switch',name='Reduced motion')).to_have_attribute('aria-checked','true')
     page.locator('input[type=file]').set_input_files(str(backup_path))
     page.get_by_role('button',name='Restore backup',exact=True).click()
-    expect(page.get_by_role('status')).to_contain_text('Imported 4 sessions.')
+    expect(page.locator('.settings-status')).to_contain_text('Imported 4 sessions.')
     assert db(page)['profile']['xp'] == saved['profile']['xp']
     print('PASS settings persistence, backup export, invalid import, clear and restore',flush=True)
 
@@ -172,6 +191,80 @@ with sync_playwright() as playwright:
     expect(page.get_by_role('switch',name='Reduced motion')).to_have_attribute('aria-checked','false')
     other.close()
     print('PASS shared progress across tabs',flush=True)
+
+    # Reset difficulty uses a review step and keeps earned progress.
+    goto(page,'/settings')
+    page.get_by_role('button',name='Reset',exact=True).click()
+    page.get_by_role('button',name='Cancel',exact=True).click()
+    assert db(page)['profile']['xp'] == saved['profile']['xp']
+    page.get_by_role('button',name='Reset',exact=True).click()
+    page.get_by_role('button',name='Reset difficulty',exact=True).click()
+    expect(page.locator('.settings-status')).to_contain_text('reset to 30')
+    assert all(value == 30 for value in db(page)['profile']['difficulty'].values())
+    assert len(db(page)['sessions']) == 4
+
+    # Imported expired streaks must update immediately during client navigation.
+    stale=json.loads(json.dumps(backup))
+    stale['streak']={'currentStreak':7,'longestStreak':7,'lastActiveDate':'2020-01-01'}
+    page.locator('input[type=file]').set_input_files({'name':'stale-streak.json','mimeType':'application/json','buffer':json.dumps(stale).encode()})
+    page.get_by_role('button',name='Restore backup',exact=True).click()
+    expect(page.locator('.settings-status')).to_contain_text('Imported 4 sessions.')
+    page.locator('.sidebar-nav').get_by_role('link',name='Overview',exact=True).click()
+    expect(page.locator('.overview-stat').filter(has_text='Day streak').locator('strong')).to_have_text('0')
+
+    # A multi-day backup exercises trend points, daily aggregates and pagination.
+    historical=json.loads(json.dumps(backup))
+    historical['sessions']=[]
+    current_time=page.evaluate('Date.now()')
+    for day in range(12):
+        for index,original in enumerate(backup['sessions']):
+            record={**original,'id':f'history-{day}-{index}','timestamp':current_time-day*86400000-index*1000,'score':45+day*3+index}
+            historical['sessions'].append(record)
+    goto(page,'/settings')
+    page.locator('input[type=file]').set_input_files({'name':'history.json','mimeType':'application/json','buffer':json.dumps(historical).encode()})
+    page.get_by_role('button',name='Restore backup',exact=True).click()
+    expect(page.locator('.settings-status')).to_contain_text('Imported 48 sessions.')
+    goto(page,'/dashboard')
+    expect(page.locator('.trend-chart circle')).to_have_count(12)
+    expect(page.locator('.sessions-table tbody tr')).to_have_count(8)
+    page.get_by_role('button',name='Load more sessions').click()
+    expect(page.locator('.sessions-table tbody tr')).to_have_count(16)
+    page.locator('#history-filter').select_option('memory')
+    expect(page.locator('.sessions-table tbody tr')).to_have_count(8)
+    page.get_by_role('button',name='Load more sessions').click()
+    expect(page.locator('.sessions-table tbody tr')).to_have_count(12)
+    assert len(db(page)['daily']) == 48
+    page.screenshot(path=str(OUTPUT/'dashboard-trends.png'),full_page=True)
+
+    # A standard session reaches its active-time limit and cancellation leaves no records.
+    goto(page,'/train/logic')
+    page.get_by_role('button',name='Standard · 16 rounds').click()
+    page.get_by_role('button',name='Begin Session').click()
+    page.clock.run_for(302200)
+    expect(page.get_by_role('heading',name='Session complete.')).to_be_visible()
+    expect(page.get_by_text('Progress saved on this device',exact=False)).to_be_visible()
+    timed=max(db(page)['sessions'],key=lambda session:session['timestamp'])
+    assert timed['duration'] == 300000
+    assert timed['score'] == 0
+    count=len(db(page)['sessions'])
+    goto(page,'/train/focus')
+    page.get_by_role('button',name='Begin Session').click()
+    page.locator('.sidebar-nav').get_by_role('link',name='Overview',exact=True).click()
+    page.clock.run_for(310000)
+    assert len(db(page)['sessions']) == count
+    goto(page,'/train/memory')
+    page.get_by_role('button',name='Begin Session').click()
+    page.clock.run_for(2200)
+    page.get_by_role('button',name='Pause',exact=True).click()
+    page.get_by_role('button',name='Discard session',exact=True).click()
+    page.clock.run_for(310000)
+    assert len(db(page)['sessions']) == count
+    goto(page,'/settings')
+    page.locator('input[type=file]').set_input_files(str(backup_path))
+    page.get_by_role('button',name='Restore backup',exact=True).click()
+    expect(page.locator('.settings-status')).to_contain_text('Imported 4 sessions.')
+    print('PASS difficulty reset, expired streak restore, trends, pagination, session timeout and timer cleanup',flush=True)
+
 
     page.set_viewport_size({'width':390,'height':844})
     goto(page,'/train')
