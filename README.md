@@ -37,8 +37,8 @@ Instrument Sans and Cormorant Garamond are bundled locally through `next/font/lo
 - **Sessions:** quick (8 rounds) and standard (16 rounds), countdown, keyboard controls, pause/resume, automatic pause on tab changes, a five-minute active-time limit, and a results screen with per-game metrics.
 - **Progress:** session history, XP, levels, ranks, local-calendar streaks, 14 achievements, personal bests, a weighted seven-day growth index, daily trend charts, and a 30-day activity map.
 - **Adaptive difficulty:** each skill adjusts after a completed session. Same-skill performance declines dampen the adjustment.
-- **Preferences:** functional sound cues, reduced motion, and a saved default session length. System reduced-motion preferences are also respected.
-- **Data management:** JSON export, validated import with a replacement preview, difficulty reset, and confirmed deletion of training data.
+- **Preferences:** functional sound cues, reduced motion, a saved default session length, and a configurable daily session goal (1–6) reflected in the dashboard summary and activity map. System reduced-motion preferences are also respected.
+- **Data management:** JSON export, CSV export of session history for spreadsheets, validated import with a replacement preview, difficulty reset, and confirmed deletion of training data.
 - **Offline:** precached app routes and assets, installable manifest, an offline indicator, and persistent-storage requests.
 - **Accessibility:** labeled controls, visible keyboard focus, semantic session tables, a skip link, a mobile navigation focus trap, and non-color signal labels.
 
@@ -95,3 +95,7 @@ tests/                     Domain regression tests and browser suite
 ```
 
 Built with Next.js, React, TypeScript, and CSS. Deploy with any Node.js host supporting Next.js, using `npm run build` and `npm start`. No secrets or external services are required.
+
+## Security headers
+
+Every response carries a strict set of security headers configured in `next.config.ts`: a Content-Security-Policy, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, a locked-down `Permissions-Policy`, cross-origin isolation headers, and HSTS. Because the app is fully static, ships no external or inline-executed scripts, and has no backend, the CSP permits `'unsafe-inline'` for scripts and styles (required by the App Router's bootstrap scripts and React's inline style attributes) while blocking external origins, framing, and object embeds. Development additionally allows `'unsafe-eval'` and websocket connections for fast refresh.
