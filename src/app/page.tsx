@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import LandingContent from '@/components/landing/LandingContent';
+import { APP_NAME, APP_DESCRIPTION, APP_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: 'Mind Sensei',
@@ -11,6 +12,26 @@ export const metadata: Metadata = {
   },
 };
 
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: APP_NAME,
+  description: APP_DESCRIPTION,
+  url: APP_URL,
+  applicationCategory: 'HealthApplication',
+  operatingSystem: 'Any (web browser)',
+  browserRequirements: 'Requires JavaScript and IndexedDB.',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  featureList: ['Focus training', 'Working memory training', 'Reaction time training', 'Logical reasoning training'],
+  isAccessibleForFree: true,
+};
+
 export default function HomePage() {
-  return <LandingContent />;
+  return (
+    <>
+      {/* Rendered as text content so no dangerouslySetInnerHTML is needed. */}
+      <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
+      <LandingContent />
+    </>
+  );
 }

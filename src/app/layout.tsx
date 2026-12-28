@@ -11,11 +11,13 @@ import '@/styles/completion.css';
 import '@/styles/design.css';
 import AppShell from '@/components/layout/AppShell';
 import AppProvider from '@/components/layout/AppProvider';
+import { APP_URL } from '@/lib/constants';
 
 const instrument = localFont({ src: '../assets/fonts/instrument-sans-latin.woff2', variable: '--font-body', display: 'swap', weight: '400 700', fallback: ['Arial'] });
 const cormorant = localFont({ src: '../assets/fonts/cormorant-garamond-latin.woff2', variable: '--font-editorial', display: 'swap', weight: '300 700', fallback: ['Georgia'], adjustFontFallback: 'Times New Roman' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(APP_URL),
   title: {
     default: 'Mind Sensei',
     template: '%s | Mind Sensei',
