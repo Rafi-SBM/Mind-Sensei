@@ -142,7 +142,14 @@ with sync_playwright() as playwright:
         if route.startswith('/train/'):
             expect(cold_page.get_by_role('button',name='Begin Session')).to_be_enabled()
     cold_page.evaluate('() => document.fonts.ready.then(() => true)')
-    assert cold_page.evaluate('Array.from(document.fonts).every(font => font.status !== \"error\")')
+    # Verify shipped web fonts; OS fallback faces can legitimately be unavailable.
+    fonts=cold_page.evaluate("""() => {
+        const normalize=family=>family.replace(/['"]/g,'').trim();
+        const style=getComputedStyle(document.documentElement);
+        const required=['--font-body','--font-editorial'].map(name=>normalize(style.getPropertyValue(name).split(',')[0]));
+        return { required, faces:Array.from(document.fonts).map(font=>({family:normalize(font.family),status:font.status})) };
+    }""")
+    assert all(any(face['family']==family and face['status']=='loaded' for face in fonts['faces']) for family in fonts['required']), fonts
     assert not cold_errors, cold_errors
     cold.close()
     print('PASS cold offline launch without warming training routes, install manifest and icons',flush=True)
