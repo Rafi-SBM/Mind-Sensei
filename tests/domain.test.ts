@@ -10,6 +10,8 @@ import { getDefaultXPState, applyXP, xpForLevel } from '../src/domain/gamificati
 import { getDefaultStreak, updateStreak } from '../src/domain/gamification/streaks';
 import { checkNewAchievements } from '../src/domain/gamification/achievements';
 import { validateBackup } from '../src/infrastructure/export/validation';
+import { dailyGoalProgress, normalizeDailyGoal } from '../src/domain/gamification/goals';
+import { sessionsToCsv } from '../src/infrastructure/export/csv';
 import { toDateString, isYesterday } from '../src/lib/time';
 import type { SessionRecord } from '../src/types/engines';
 const sample = (engineType: SessionRecord['engineType'] = 'focus', timestamp = Date.now(), score = 80): SessionRecord => ({ id: `${engineType}-${timestamp}-${score}`, engineType, timestamp, duration: 30000, difficulty: 30, score, metrics: { sustainedAttentionMs: 20000, distractionErrorRate: 0, focusRecoveryLatencyMs: 0, performanceVariance: 30 } });
@@ -102,6 +104,40 @@ test('backup validation rejects malformed and duplicate records before any write
     assert.throws(() => validateBackup({ ...backup(), sessions: [{ ...sample(), score: NaN }] }));
     assert.throws(() => validateBackup({ ...backup(), preferences: {} }));
     assert.throws(() => validateBackup({ ...backup(), achievements: [{ id: 'unknown', unlockedAt: Date.now() }] }));
+});
+
+test('daily goal counts only today, clamps bounds, and reports completion', () => {
+    const today = toDateString(Date.now());
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+    const sessions = [sample('focus', Date.now()), sample('memory', Date.now()), sample('logic', yesterday.getTime())];
+    const progress = dailyGoalProgress(sessions, 3, today);
+    assert.equal(progress.count, 2);
+    assert.equal(progress.remaining, 1);
+    assert.equal(progress.complete, false);
+    assert.equal(dailyGoalProgress(sessions, 2, today).complete, true);
+    assert.equal(dailyGoalProgress(sessions, 2, today).ratio, 1);
+    assert.equal(normalizeDailyGoal(0), 1);
+    assert.equal(normalizeDailyGoal(99), 10);
+    assert.equal(normalizeDailyGoal(Number.NaN), 1);
+    assert.equal(normalizeDailyGoal(3.7), 4);
+});
+
+test('daily goal in a backup must be an integer within range', () => {
+    assert.equal(validateBackup({ ...backup(), preferences: { theme: 'dark', soundEnabled: true, reducedMotion: false, dailyGoal: 5 } }).sessions.length, 1);
+    assert.doesNotThrow(() => validateBackup({ ...backup(), preferences: { theme: 'dark', soundEnabled: true, reducedMotion: false } }));
+    assert.throws(() => validateBackup({ ...backup(), preferences: { theme: 'dark', soundEnabled: true, reducedMotion: false, dailyGoal: 0 } }));
+    assert.throws(() => validateBackup({ ...backup(), preferences: { theme: 'dark', soundEnabled: true, reducedMotion: false, dailyGoal: 11 } }));
+    assert.throws(() => validateBackup({ ...backup(), preferences: { theme: 'dark', soundEnabled: true, reducedMotion: false, dailyGoal: 2.5 } }));
+});
+
+test('session CSV export escapes fields and orders newest first', () => {
+    const rows = sessionsToCsv([sample('focus', 1000, 40), sample('memory', 2000, 90)]).split('\r\n');
+    assert.equal(rows[0], 'id,skill,completedAt,score,difficulty,durationMs');
+    assert.equal(rows.length, 3);
+    assert.ok(rows[1].startsWith('memory-2000-90,memory,'));
+    assert.ok(rows[2].startsWith('focus-1000-40,focus,'));
+    const tricky = { ...sample('logic', 3000, 50), id: 'a,"b"\nc' };
+    assert.ok(sessionsToCsv([tricky]).includes('"a,""b""\nc"'));
 });
 
 test('backups reject unusable timestamps and invalid calendar dates', () => {

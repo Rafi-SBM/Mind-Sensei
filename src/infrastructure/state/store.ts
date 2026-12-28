@@ -8,11 +8,12 @@ import { applyXP, calculateSessionXP, getDefaultXPState } from '@/domain/gamific
 import { getDefaultStreak, isStreakActive, updateStreak } from '@/domain/gamification/streaks';
 import { checkNewAchievements } from '@/domain/gamification/achievements';
 import { LS_KEYS, STORE_SESSIONS, STORE_ACHIEVEMENTS, STORE_DAILY_AGGREGATES, STORE_STATE } from '@/types/storage';
+import { DAILY_GOAL_DEFAULT } from '@/lib/constants';
 import type { ExportData, Preferences, DifficultyState } from '@/types/storage';
 import type { SessionRecord } from '@/types/engines';
 import type { XPState, StreakState, UnlockedAchievement } from '@/types/gamification';
 
-export const DEFAULT_PREFERENCES: Preferences = { theme: 'dark', soundEnabled: true, reducedMotion: false, sessionRounds: 8 };
+export const DEFAULT_PREFERENCES: Preferences = { theme: 'dark', soundEnabled: true, reducedMotion: false, sessionRounds: 8, dailyGoal: DAILY_GOAL_DEFAULT };
 export interface AppState {
     sessions: SessionRecord[];
     achievements: UnlockedAchievement[];

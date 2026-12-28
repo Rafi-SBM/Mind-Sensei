@@ -88,3 +88,9 @@ export const RANK_TIERS: RankInfo[] = [
 /** Session limits */
 export const ROUNDS_PER_SESSION = 20;
 export const SESSION_TIMEOUT_MS = 300_000; // 5 minutes max
+
+/** Daily session goal */
+export const DAILY_GOAL_MIN = 1;
+export const DAILY_GOAL_MAX = 10;
+export const DAILY_GOAL_DEFAULT = 3;
+export const DAILY_GOAL_OPTIONS = [1, 2, 3, 4, 5, 6] as const;

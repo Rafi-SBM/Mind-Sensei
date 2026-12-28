@@ -65,6 +65,8 @@ export interface Preferences {
     soundEnabled: boolean;
     reducedMotion: boolean;
     sessionRounds?: 8 | 16;
+    /** Target number of completed sessions per day (1–10). */
+    dailyGoal: number;
 }
 
 /** Difficulty per engine */
